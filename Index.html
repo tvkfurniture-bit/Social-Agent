@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 0 sign-in test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  button { min-height: 44px; margin: .25rem .25rem .25rem 0; padding: 0 1rem; }
+  pre { white-space: pre-wrap; border: 1px solid; padding: .75rem; }
+</style>
+</head>
+<body>
+<h1>Stage 0 sign-in test</h1>
+<div id="signin"></div>
+<p>
+  <button id="none">Send without token (must be rejected)</button>
+  <button id="fake">Send fake token (must be rejected)</button>
+</p>
+<pre id="out">Waiting.</pre>
+
+<script>
+  // Both values are public identifiers, not secrets.
+  const CLIENT_ID = 'PASTE_CLIENT_ID.apps.googleusercontent.com';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwk_lYECiDnnhZEZQeBH8cFPmsEDAOj7tAhLYiVJrobhC4KiOjBh8RhxTZsPZV0Pm8/exec';
+
+  const out = document.getElementById('out');
+
+  async function call(idToken) {
+    out.textContent = 'Calling...';
+    const started = Date.now();
+    try {
+      // text/plain avoids a preflight request, which Apps Script cannot answer.
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'whoami', idToken: idToken })
+      });
+      const data = await res.json();
+      out.textContent = JSON.stringify(data, null, 2) + '\n' + (Date.now() - started) + ' ms';
+    } catch (err) {
+      out.textContent = 'Call failed: ' + err.message;
+    }
+  }
+
+  document.getElementById('none').onclick = () => call('');
+  document.getElementById('fake').onclick = () => call('abc.def.ghi');
+
+  function start() {
+    google.accounts.id.initialize({ client_id: CLIENT_ID, callback: r => call(r.credential) });
+    google.accounts.id.renderButton(document.getElementById('signin'), { theme: 'outline', size: 'large' });
+  }
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="start()"></script>
+</body>
+</html>
